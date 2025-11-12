@@ -1,0 +1,1212 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VideoAI Pro - Generador de Videos con IA</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/typed.js/2.0.12/typed.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        :root {
+            --primary-green: #10B981;
+            --dark-green: #059669;
+            --light-green: #34D399;
+            --bg-dark: #0F172A;
+            --bg-light: #FFFFFF;
+            --text-dark: #1F2937;
+            --text-light: #F9FAFB;
+        }
+        
+        .dark-theme {
+            --bg-primary: var(--bg-dark);
+            --bg-secondary: #1E293B;
+            --text-primary: var(--text-light);
+            --text-secondary: #E5E7EB;
+            --accent: var(--primary-green);
+        }
+        
+        .light-theme {
+            --bg-primary: var(--bg-light);
+            --bg-secondary: #F8FAFC;
+            --text-primary: var(--text-dark);
+            --text-secondary: #6B7280;
+            --accent: var(--primary-green);
+        }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            transition: all 0.3s ease;
+        }
+        
+        .gradient-text {
+            background: linear-gradient(135deg, var(--primary-green), var(--light-green));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .glass-effect {
+            background: rgba(16, 185, 129, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(16, 185, 129, 0.2);
+        }
+        
+        .hover-lift {
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        
+        .hover-lift:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(16, 185, 129, 0.2);
+        }
+        
+        .video-preview {
+            background: linear-gradient(45deg, #065f46, #047857);
+            border-radius: 12px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .video-preview::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="2" fill="rgba(255,255,255,0.3)"/></svg>') repeat;
+            animation: float 20s infinite linear;
+        }
+        
+        @keyframes float {
+            0% { transform: translateX(0) translateY(0); }
+            25% { transform: translateX(-10px) translateY(-10px); }
+            50% { transform: translateX(10px) translateY(-5px); }
+            75% { transform: translateX(-5px) translateY(10px); }
+            100% { transform: translateX(0) translateY(0); }
+        }
+        
+        .progress-bar {
+            background: linear-gradient(90deg, var(--primary-green), var(--light-green));
+            height: 4px;
+            border-radius: 2px;
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+        
+        .model-card {
+            background: var(--bg-secondary);
+            border-radius: 16px;
+            padding: 24px;
+            border: 1px solid rgba(16, 185, 129, 0.2);
+            transition: all 0.3s ease;
+        }
+        
+        .model-card:hover {
+            border-color: var(--primary-green);
+            box-shadow: 0 10px 30px rgba(16, 185, 129, 0.15);
+        }
+        
+        .feature-icon {
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(135deg, var(--primary-green), var(--light-green));
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 24px;
+        }
+        
+        .sidebar {
+            background: var(--bg-secondary);
+            border-right: 1px solid rgba(16, 185, 129, 0.2);
+            height: 100vh;
+            position: fixed;
+            left: 0;
+            top: 0;
+            width: 280px;
+            overflow-y: auto;
+            z-index: 50;
+        }
+        
+        .main-content {
+            margin-left: 280px;
+            min-height: 100vh;
+        }
+        
+        .nav-item {
+            padding: 12px 20px;
+            margin: 4px 12px;
+            border-radius: 12px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .nav-item:hover {
+            background: rgba(16, 185, 129, 0.1);
+            color: var(--primary-green);
+        }
+        
+        .nav-item.active {
+            background: var(--primary-green);
+            color: white;
+        }
+        
+        .generation-queue {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        
+        .queue-item {
+            background: var(--bg-secondary);
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 12px;
+            border: 1px solid rgba(16, 185, 129, 0.2);
+        }
+        
+        .status-generating {
+            background: linear-gradient(90deg, var(--primary-green), var(--light-green));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: pulse 2s infinite;
+        }
+        
+        .status-completed {
+            color: var(--primary-green);
+        }
+        
+        .status-error {
+            color: #EF4444;
+        }
+        
+        .template-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 24px;
+        }
+        
+        .template-card {
+            background: var(--bg-secondary);
+            border-radius: 16px;
+            overflow: hidden;
+            border: 1px solid rgba(16, 185, 129, 0.2);
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .template-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 35px rgba(16, 185, 129, 0.2);
+            border-color: var(--primary-green);
+        }
+        
+        .template-preview {
+            height: 200px;
+            background: linear-gradient(135deg, var(--primary-green), var(--dark-green));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 48px;
+        }
+        
+        .settings-panel {
+            background: var(--bg-secondary);
+            border-radius: 16px;
+            padding: 24px;
+            border: 1px solid rgba(16, 185, 129, 0.2);
+        }
+        
+        .slider {
+            -webkit-appearance: none;
+            appearance: none;
+            height: 6px;
+            border-radius: 3px;
+            background: #E5E7EB;
+            outline: none;
+        }
+        
+        .slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: var(--primary-green);
+            cursor: pointer;
+        }
+        
+        .slider::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: var(--primary-green);
+            cursor: pointer;
+            border: none;
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .modal-content {
+            background: var(--bg-secondary);
+            border-radius: 20px;
+            padding: 32px;
+            max-width: 600px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+            border: 1px solid rgba(16, 185, 129, 0.3);
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary-green), var(--dark-green));
+            color: white;
+            padding: 12px 24px;
+            border-radius: 12px;
+            border: none;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(16, 185, 129, 0.3);
+        }
+        
+        .btn-secondary {
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            padding: 12px 24px;
+            border-radius: 12px;
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-secondary:hover {
+            border-color: var(--primary-green);
+            color: var(--primary-green);
+        }
+        
+        .loading-spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid rgba(16, 185, 129, 0.3);
+            border-top: 4px solid var(--primary-green);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            padding: 16px 24px;
+            border-radius: 12px;
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            z-index: 1001;
+            transform: translateX(400px);
+            transition: transform 0.3s ease;
+        }
+        
+        .notification.show {
+            transform: translateX(0);
+        }
+        
+        .notification.success {
+            border-color: var(--primary-green);
+            background: rgba(16, 185, 129, 0.1);
+        }
+        
+        .notification.error {
+            border-color: #EF4444;
+            background: rgba(239, 68, 68, 0.1);
+        }
+        
+        @media (max-width: 768px) {
+            .sidebar {
+                transform: translateX(-100%);
+                transition: transform 0.3s ease;
+            }
+            
+            .sidebar.open {
+                transform: translateX(0);
+            }
+            
+            .main-content {
+                margin-left: 0;
+            }
+            
+            .template-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body class="dark-theme">
+    <!-- Sidebar Navigation -->
+    <div class="sidebar" id="sidebar">
+        <div class="p-6">
+            <h1 class="text-2xl font-bold gradient-text mb-8">VideoAI Pro</h1>
+            
+            <nav class="space-y-2">
+                <div class="nav-item active" data-section="generate">
+                    <i class="fas fa-magic mr-3"></i>
+                    Generar Video
+                </div>
+                <div class="nav-item" data-section="models">
+                    <i class="fas fa-robot mr-3"></i>
+                    Modelos de IA
+                </div>
+                <div class="nav-item" data-section="templates">
+                    <i class="fas fa-palette mr-3"></i>
+                    Plantillas
+                </div>
+                <div class="nav-item" data-section="library">
+                    <i class="fas fa-video mr-3"></i>
+                    Mi Biblioteca
+                </div>
+                <div class="nav-item" data-section="queue">
+                    <i class="fas fa-clock mr-3"></i>
+                    Cola de Generación
+                </div>
+                <div class="nav-item" data-section="settings">
+                    <i class="fas fa-cog mr-3"></i>
+                    Configuración
+                </div>
+            </nav>
+            
+            <div class="mt-8 p-4 glass-effect rounded-xl">
+                <h3 class="font-semibold mb-2">Estadísticas</h3>
+                <div class="space-y-2 text-sm">
+                    <div class="flex justify-between">
+                        <span>Videos generados:</span>
+                        <span class="text-green-400">1,247</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span>Créditos restantes:</span>
+                        <span class="text-green-400">Ilimitados</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+        <!-- Header -->
+        <header class="bg-slate-800/50 backdrop-blur-sm border-b border-green-500/20 p-6">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-4">
+                    <button class="md:hidden text-green-400" id="mobile-menu-btn">
+                        <i class="fas fa-bars text-xl"></i>
+                    </button>
+                    <h2 class="text-2xl font-bold" id="section-title">Generar Video</h2>
+                </div>
+                
+                <div class="flex items-center space-x-4">
+                    <button class="btn-secondary" id="theme-toggle">
+                        <i class="fas fa-moon"></i>
+                    </button>
+                    <div class="w-10 h-10 bg-green-500 rounded-full flex items-center justify-center">
+                        <i class="fas fa-user text-white"></i>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Content Sections -->
+        <div class="p-6">
+            <!-- Generate Section -->
+            <div id="generate-section" class="section-content">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <!-- Input Panel -->
+                    <div class="space-y-6">
+                        <div class="settings-panel">
+                            <h3 class="text-xl font-semibold mb-6">Descripción del Video</h3>
+                            <textarea 
+                                id="prompt-input" 
+                                placeholder="Describe el video que quieres generar..."
+                                class="w-full h-32 p-4 bg-slate-700/50 border border-green-500/30 rounded-xl resize-none focus:outline-none focus:border-green-400 text-white"
+                            ></textarea>
+                            
+                            <div class="mt-4 grid grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-sm font-medium mb-2">Modelo de IA</label>
+                                    <select id="model-select" class="w-full p-3 bg-slate-700/50 border border-green-500/30 rounded-xl focus:outline-none focus:border-green-400 text-white">
+                                        <option value="sora">Sora (OpenAI)</option>
+                                        <option value="runway">Runway ML</option>
+                                        <option value="pika">Pika Labs</option>
+                                        <option value="stable-video">Stable Video Diffusion</option>
+                                        <option value="kaiber">Kaiber</option>
+                                        <option value="genmo">Genmo</option>
+                                    </select>
+                                </div>
+                                
+                                <div>
+                                    <label class="block text-sm font-medium mb-2">Duración</label>
+                                    <select id="duration-select" class="w-full p-3 bg-slate-700/50 border border-green-500/30 rounded-xl focus:outline-none focus:border-green-400 text-white">
+                                        <option value="5">5 segundos</option>
+                                        <option value="10">10 segundos</option>
+                                        <option value="15">15 segundos</option>
+                                        <option value="30">30 segundos</option>
+                                        <option value="60">1 minuto</option>
+                                    </select>
+                                </div>
+                            </div>
+                            
+                            <div class="mt-4">
+                                <label class="block text-sm font-medium mb-2">Estilo</label>
+                                <div class="grid grid-cols-3 gap-2">
+                                    <button class="style-btn p-2 bg-slate-700/50 border border-green-500/30 rounded-lg text-sm hover:bg-green-500/20" data-style="realistic">Realista</button>
+                                    <button class="style-btn p-2 bg-slate-700/50 border border-green-500/30 rounded-lg text-sm hover:bg-green-500/20" data-style="animated">Animado</button>
+                                    <button class="style-btn p-2 bg-slate-700/50 border border-green-500/30 rounded-lg text-sm hover:bg-green-500/20" data-style="cinematic">Cinematográfico</button>
+                                    <button class="style-btn p-2 bg-slate-700/50 border border-green-500/30 rounded-lg text-sm hover:bg-green-500/20" data-style="artistic">Artístico</button>
+                                    <button class="style-btn p-2 bg-slate-700/50 border border-green-500/30 rounded-lg text-sm hover:bg-green-500/20" data-style="abstract">Abstracto</button>
+                                    <button class="style-btn p-2 bg-slate-700/50 border border-green-500/30 rounded-lg text-sm hover:bg-green-500/20" data-style="vintage">Vintage</button>
+                                </div>
+                            </div>
+                            
+                            <div class="mt-6">
+                                <button id="generate-btn" class="btn-primary w-full">
+                                    <i class="fas fa-magic mr-2"></i>
+                                    Generar Video
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <!-- Advanced Options -->
+                        <div class="settings-panel">
+                            <h3 class="text-xl font-semibold mb-4">Opciones Avanzadas</h3>
+                            
+                            <div class="space-y-4">
+                                <div>
+                                    <label class="block text-sm font-medium mb-2">Calidad</label>
+                                    <input type="range" min="1" max="5" value="3" class="slider w-full" id="quality-slider">
+                                    <div class="flex justify-between text-xs text-gray-400 mt-1">
+                                        <span>Baja</span>
+                                        <span>Alta</span>
+                                    </div>
+                                </div>
+                                
+                                <div>
+                                    <label class="block text-sm font-medium mb-2">FPS</label>
+                                    <select class="w-full p-3 bg-slate-700/50 border border-green-500/30 rounded-xl text-white">
+                                        <option value="24">24 FPS</option>
+                                        <option value="30" selected>30 FPS</option>
+                                        <option value="60">60 FPS</option>
+                                    </select>
+                                </div>
+                                
+                                <div>
+                                    <label class="block text-sm font-medium mb-2">Resolución</label>
+                                    <select class="w-full p-3 bg-slate-700/50 border border-green-500/30 rounded-xl text-white">
+                                        <option value="480p">480p (SD)</option>
+                                        <option value="720p" selected>720p (HD)</option>
+                                        <option value="1080p">1080p (Full HD)</option>
+                                        <option value="4k">4K (Ultra HD)</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Preview Panel -->
+                    <div class="space-y-6">
+                        <div class="video-preview h-96 flex items-center justify-center">
+                            <div class="text-center">
+                                <i class="fas fa-play-circle text-6xl text-white/80 mb-4"></i>
+                                <p class="text-white/80">Vista previa del video</p>
+                                <p class="text-white/60 text-sm mt-2">Tu video aparecerá aquí</p>
+                            </div>
+                        </div>
+                        
+                        <div class="settings-panel">
+                            <h3 class="text-xl font-semibold mb-4">Progreso</h3>
+                            <div id="progress-container" class="hidden">
+                                <div class="flex items-center justify-between mb-2">
+                                    <span class="text-sm">Generando video...</span>
+                                    <span id="progress-percent" class="text-sm text-green-400">0%</span>
+                                </div>
+                                <div class="w-full bg-gray-700 rounded-full h-2">
+                                    <div id="progress-bar" class="progress-bar h-2 rounded-full" style="width: 0%"></div>
+                                </div>
+                                <p id="progress-status" class="text-xs text-gray-400 mt-2">Iniciando generación...</p>
+                            </div>
+                            
+                            <div id="empty-state" class="text-center py-8">
+                                <i class="fas fa-video text-4xl text-gray-600 mb-4"></i>
+                                <p class="text-gray-400">No hay videos en progreso</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Models Section -->
+            <div id="models-section" class="section-content hidden">
+                <h3 class="text-2xl font-bold mb-6">Modelos de IA Disponibles</h3>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <div class="model-card hover-lift">
+                        <div class="flex items-center mb-4">
+                            <div class="w-12 h-12 bg-gradient-to-r from-blue-500 to-purple-600 rounded-lg flex items-center justify-center mr-4">
+                                <i class="fas fa-brain text-white text-xl"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-semibold">Sora</h4>
+                                <p class="text-sm text-gray-400">OpenAI</p>
+                            </div>
+                        </div>
+                        <p class="text-sm text-gray-300 mb-4">Modelo avanzado de generación de videos de alta calidad con comprensión avanzada del lenguaje.</p>
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs bg-green-500/20 text-green-400 px-2 py-1 rounded">Disponible</span>
+                            <span class="text-xs text-gray-400">Hasta 60s</span>
+                        </div>
+                    </div>
+                    
+                    <div class="model-card hover-lift">
+                        <div class="flex items-center mb-4">
+                            <div class="w-12 h-12 bg-gradient-to-r from-pink-500 to-rose-500 rounded-lg flex items-center justify-center mr-4">
+                                <i class="fas fa-film text-white text-xl"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-semibold">Runway ML</h4>
+                                <p class="text-sm text-gray-400">Runway</p>
+                            </div>
+                        </div>
+                        <p class="text-sm text-gray-300 mb-4">Herramienta profesional para generación y edición de videos con efectos especiales avanzados.</p>
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs bg-green-500/20 text-green-400 px-2 py-1 rounded">Disponible</span>
+                            <span class="text-xs text-gray-400">Hasta 18s</span>
+                        </div>
+                    </div>
+                    
+                    <div class="model-card hover-lift">
+                        <div class="flex items-center mb-4">
+                            <div class="w-12 h-12 bg-gradient-to-r from-orange-500 to-red-500 rounded-lg flex items-center justify-center mr-4">
+                                <i class="fas fa-play text-white text-xl"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-semibold">Pika Labs</h4>
+                                <p class="text-sm text-gray-400">Pika</p>
+                            </div>
+                        </div>
+                        <p class="text-sm text-gray-300 mb-4">Generación rápida de videos con estilos personalizables y gran variedad de efectos.</p>
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs bg-green-500/20 text-green-400 px-2 py-1 rounded">Disponible</span>
+                            <span class="text-xs text-gray-400">Hasta 15s</span>
+                        </div>
+                    </div>
+                    
+                    <div class="model-card hover-lift">
+                        <div class="flex items-center mb-4">
+                            <div class="w-12 h-12 bg-gradient-to-r from-green-500 to-teal-500 rounded-lg flex items-center justify-center mr-4">
+                                <i class="fas fa-video text-white text-xl"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-semibold">Stable Video</h4>
+                                <p class="text-sm text-gray-400">Stability AI</p>
+                            </div>
+                        </div>
+                        <p class="text-sm text-gray-300 mb-4">Modelo de código abierto para generación de videos estable y consistente.</p>
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs bg-green-500/20 text-green-400 px-2 py-1 rounded">Disponible</span>
+                            <span class="text-xs text-gray-400">Hasta 25s</span>
+                        </div>
+                    </div>
+                    
+                    <div class="model-card hover-lift">
+                        <div class="flex items-center mb-4">
+                            <div class="w-12 h-12 bg-gradient-to-r from-purple-500 to-indigo-500 rounded-lg flex items-center justify-center mr-4">
+                                <i class="fas fa-music text-white text-xl"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-semibold">Kaiber</h4>
+                                <p class="text-sm text-gray-400">Kaiber AI</p>
+                            </div>
+                        </div>
+                        <p class="text-sm text-gray-300 mb-4">Especializado en videos musicales y contenido artístico con sincronización de audio.</p>
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs bg-green-500/20 text-green-400 px-2 py-1 rounded">Disponible</span>
+                            <span class="text-xs text-gray-400">Hasta 30s</span>
+                        </div>
+                    </div>
+                    
+                    <div class="model-card hover-lift">
+                        <div class="flex items-center mb-4">
+                            <div class="w-12 h-12 bg-gradient-to-r from-yellow-500 to-orange-500 rounded-lg flex items-center justify-center mr-4">
+                                <i class="fas fa-robot text-white text-xl"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-semibold">Genmo</h4>
+                                <p class="text-sm text-gray-400">Genmo AI</p>
+                            </div>
+                        </div>
+                        <p class="text-sm text-gray-300 mb-4">Generación creativa de videos con interactividad y narrativa dinámica.</p>
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs bg-yellow-500/20 text-yellow-400 px-2 py-1 rounded">Próximamente</span>
+                            <span class="text-xs text-gray-400">Hasta 20s</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Templates Section -->
+            <div id="templates-section" class="section-content hidden">
+                <h3 class="text-2xl font-bold mb-6">Plantillas de Video</h3>
+                
+                <div class="template-grid">
+                    <div class="template-card hover-lift">
+                        <div class="template-preview">
+                            <i class="fas fa-city"></i>
+                        </div>
+                        <div class="p-6">
+                            <h4 class="font-semibold mb-2">Ciudad Futurista</h4>
+                            <p class="text-sm text-gray-400 mb-4">Metrópolis cyberpunk con luces de neón y arquitectura futurista.</p>
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs bg-green-500/20 text-green-400 px-2 py-1 rounded">Uso libre</span>
+                                <button class="text-green-400 hover:text-green-300">
+                                    <i class="fas fa-external-link-alt"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="template-card hover-lift">
+                        <div class="template-preview">
+                            <i class="fas fa-tree"></i>
+                        </div>
+                        <div class="p-6">
+                            <h4 class="font-semibold mb-2">Naturaleza</h4>
+                            <p class="text-sm text-gray-400 mb-4">Paisajes naturales con efectos de agua y luz realistas.</p>
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs bg-green-500/20 text-green-400 px-2 py-1 rounded">Uso libre</span>
+                                <button class="text-green-400 hover:text-green-300">
+                                    <i class="fas fa-external-link-alt"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="template-card hover-lift">
+                        <div class="template-preview">
+                            <i class="fas fa-rocket"></i>
+                        </div>
+                        <div class="p-6">
+                            <h4 class="font-semibold mb-2">Espacio</h4>
+                            <p class="text-sm text-gray-400 mb-4">Viajes interestelares y exploración cósmica.</p>
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs bg-green-500/20 text-green-400 px-2 py-1 rounded">Uso libre</span>
+                                <button class="text-green-400 hover:text-green-300">
+                                    <i class="fas fa-external-link-alt"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="template-card hover-lift">
+                        <div class="template-preview">
+                            <i class="fas fa-dragon"></i>
+                        </div>
+                        <div class="p-6">
+                            <h4 class="font-semibold mb-2">Fantasía</h4>
+                            <p class="text-sm text-gray-400 mb-4">Mundos mágicos con criaturas mitológicas y paisajes encantados.</p>
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs bg-green-500/20 text-green-400 px-2 py-1 rounded">Uso libre</span>
+                                <button class="text-green-400 hover:text-green-300">
+                                    <i class="fas fa-external-link-alt"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="template-card hover-lift">
+                        <div class="template-preview">
+                            <i class="fas fa-robot"></i>
+                        </div>
+                        <div class="p-6">
+                            <h4 class="font-semibold mb-2">Tecnología</h4>
+                            <p class="text-sm text-gray-400 mb-4">Interfaces digitales, robots y avances tecnológicos.</p>
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs bg-green-500/20 text-green-400 px-2 py-1 rounded">Uso libre</span>
+                                <button class="text-green-400 hover:text-green-300">
+                                    <i class="fas fa-external-link-alt"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="template-card hover-lift">
+                        <div class="template-preview">
+                            <i class="fas fa-heart"></i>
+                        </div>
+                        <div class="p-6">
+                            <h4 class="font-semibold mb-2">Romántico</h4>
+                            <p class="text-sm text-gray-400 mb-4">Escenas románticas con efectos de luz suaves y atmósfera cálida.</p>
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs bg-green-500/20 text-green-400 px-2 py-1 rounded">Uso libre</span>
+                                <button class="text-green-400 hover:text-green-300">
+                                    <i class="fas fa-external-link-alt"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Library Section -->
+            <div id="library-section" class="section-content hidden">
+                <div class="flex items-center justify-between mb-6">
+                    <h3 class="text-2xl font-bold">Mi Biblioteca</h3>
+                    <div class="flex items-center space-x-4">
+                        <select class="p-2 bg-slate-700/50 border border-green-500/30 rounded-lg text-white">
+                            <option>Todos los videos</option>
+                            <option>Recientes</option>
+                            <option>Favoritos</option>
+                        </select>
+                        <button class="btn-secondary">
+                            <i class="fas fa-search mr-2"></i>
+                            Buscar
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6" id="video-library">
+                    <!-- Videos will be populated here -->
+                    <div class="text-center py-12 col-span-full">
+                        <i class="fas fa-video text-6xl text-gray-600 mb-4"></i>
+                        <h4 class="text-xl font-semibold mb-2">No hay videos aún</h4>
+                        <p class="text-gray-400 mb-6">Comienza generando tu primer video</p>
+                        <button class="btn-primary" onclick="switchSection('generate')">
+                            <i class="fas fa-magic mr-2"></i>
+                            Generar Video
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Queue Section -->
+            <div id="queue-section" class="section-content hidden">
+                <h3 class="text-2xl font-bold mb-6">Cola de Generación</h3>
+                
+                <div class="space-y-4" id="generation-queue">
+                    <div class="text-center py-12">
+                        <i class="fas fa-clock text-6xl text-gray-600 mb-4"></i>
+                        <h4 class="text-xl font-semibold mb-2">Cola vacía</h4>
+                        <p class="text-gray-400">No hay videos en proceso de generación</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Settings Section -->
+            <div id="settings-section" class="section-content hidden">
+                <h3 class="text-2xl font-bold mb-6">Configuración</h3>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <div class="settings-panel">
+                        <h4 class="text-lg font-semibold mb-4">Preferencias</h4>
+                        
+                        <div class="space-y-4">
+                            <div class="flex items-center justify-between">
+                                <span>Tema</span>
+                                <button class="btn-secondary" id="theme-settings-toggle">
+                                    <i class="fas fa-moon mr-2"></i>
+                                    Oscuro
+                                </button>
+                            </div>
+                            
+                            <div class="flex items-center justify-between">
+                                <span>Notificaciones</span>
+                                <label class="relative inline-flex items-center cursor-pointer">
+                                    <input type="checkbox" class="sr-only peer" checked>
+                                    <div class="w-11 h-6 bg-gray-600 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-green-500"></div>
+                                </label>
+                            </div>
+                            
+                            <div class="flex items-center justify-between">
+                                <span>Guardar automáticamente</span>
+                                <label class="relative inline-flex items-center cursor-pointer">
+                                    <input type="checkbox" class="sr-only peer" checked>
+                                    <div class="w-11 h-6 bg-gray-600 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-green-500"></div>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="settings-panel">
+                        <h4 class="text-lg font-semibold mb-4">Rendimiento</h4>
+                        
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium mb-2">Calidad por defecto</label>
+                                <select class="w-full p-3 bg-slate-700/50 border border-green-500/30 rounded-xl text-white">
+                                    <option value="1">Baja (rápido)</option>
+                                    <option value="3" selected>Media (recomendado)</option>
+                                    <option value="5">Alta (lento)</option>
+                                </select>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium mb-2">Resolución por defecto</label>
+                                <select class="w-full p-3 bg-slate-700/50 border border-green-500/30 rounded-xl text-white">
+                                    <option value="480p">480p</option>
+                                    <option value="720p" selected>720p</option>
+                                    <option value="1080p">1080p</option>
+                                    <option value="4k">4K</option>
+                                </select>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium mb-2">FPS por defecto</label>
+                                <select class="w-full p-3 bg-slate-700/50 border border-green-500/30 rounded-xl text-white">
+                                    <option value="24">24 FPS</option>
+                                    <option value="30" selected>30 FPS</option>
+                                    <option value="60">60 FPS</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="mt-8 settings-panel">
+                    <h4 class="text-lg font-semibold mb-4">Información</h4>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <div class="text-center">
+                            <div class="text-3xl font-bold text-green-400 mb-2">∞</div>
+                            <div class="text-sm text-gray-400">Créditos restantes</div>
+                        </div>
+                        
+                        <div class="text-center">
+                            <div class="text-3xl font-bold text-green-400 mb-2">1,247</div>
+                            <div class="text-sm text-gray-400">Videos generados</div>
+                        </div>
+                        
+                        <div class="text-center">
+                            <div class="text-3xl font-bold text-green-400 mb-2">v2.1.0</div>
+                            <div class="text-sm text-gray-400">Versión de la app</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modals -->
+    <div id="video-modal" class="modal">
+        <div class="modal-content">
+            <div class="flex items-center justify-between mb-6">
+                <h3 class="text-xl font-bold">Video Generado</h3>
+                <button id="close-modal" class="text-gray-400 hover:text-white">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
+            </div>
+            
+            <div class="video-preview h-64 mb-6 flex items-center justify-center">
+                <video id="generated-video" class="w-full h-full object-cover rounded-xl" controls>
+                    <source src="" type="video/mp4">
+                    Tu navegador no soporta videos.
+                </video>
+            </div>
+            
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-4">
+                    <button class="btn-secondary">
+                        <i class="fas fa-download mr-2"></i>
+                        Descargar
+                    </button>
+                    <button class="btn-secondary">
+                        <i class="fas fa-share mr-2"></i>
+                        Compartir
+                    </button>
+                </div>
+                
+                <button class="btn-primary">
+                    <i class="fas fa-edit mr-2"></i>
+                    Editar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notifications -->
+    <div id="notification" class="notification"></div>
+
+    <script src="config.js"></script>
+    <script src="features.js"></script>
+    <script src="effects.js"></script>
+    
+    <script>
+        // Theme Management
+        function toggleTheme() {
+            const body = document.body;
+            const themeToggle = document.getElementById('theme-toggle');
+            const themeSettingsToggle = document.getElementById('theme-settings-toggle');
+            
+            if (body.classList.contains('dark-theme')) {
+                body.classList.remove('dark-theme');
+                body.classList.add('light-theme');
+                themeToggle.innerHTML = '<i class="fas fa-sun"></i>';
+                if (themeSettingsToggle) {
+                    themeSettingsToggle.innerHTML = '<i class="fas fa-sun mr-2"></i>Claro';
+                }
+            } else {
+                body.classList.remove('light-theme');
+                body.classList.add('dark-theme');
+                themeToggle.innerHTML = '<i class="fas fa-moon"></i>';
+                if (themeSettingsToggle) {
+                    themeSettingsToggle.innerHTML = '<i class="fas fa-moon mr-2"></i>Oscuro';
+                }
+            }
+        }
+
+        // Navigation
+        function switchSection(sectionName) {
+            // Hide all sections
+            document.querySelectorAll('.section-content').forEach(section => {
+                section.classList.add('hidden');
+            });
+            
+            // Show selected section
+            document.getElementById(sectionName + '-section').classList.remove('hidden');
+            
+            // Update title
+            const titles = {
+                'generate': 'Generar Video',
+                'models': 'Modelos de IA',
+                'templates': 'Plantillas',
+                'library': 'Mi Biblioteca',
+                'queue': 'Cola de Generación',
+                'settings': 'Configuración'
+            };
+            
+            document.getElementById('section-title').textContent = titles[sectionName];
+            
+            // Update active nav item
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            
+            document.querySelector(`[data-section="${sectionName}"]`).classList.add('active');
+        }
+
+        // Style selection
+        function selectStyle(style) {
+            document.querySelectorAll('.style-btn').forEach(btn => {
+                btn.classList.remove('bg-green-500', 'text-white');
+                btn.classList.add('bg-slate-700/50');
+            });
+            
+            event.target.classList.remove('bg-slate-700/50');
+            event.target.classList.add('bg-green-500', 'text-white');
+        }
+
+        // Video generation simulation
+        function generateVideo() {
+            const prompt = document.getElementById('prompt-input').value;
+            const model = document.getElementById('model-select').value;
+            const duration = document.getElementById('duration-select').value;
+            
+            if (!prompt.trim()) {
+                showNotification('Por favor ingresa una descripción para el video', 'error');
+                return;
+            }
+            
+            // Show progress
+            document.getElementById('empty-state').classList.add('hidden');
+            document.getElementById('progress-container').classList.remove('hidden');
+            
+            const progressBar = document.getElementById('progress-bar');
+            const progressPercent = document.getElementById('progress-percent');
+            const progressStatus = document.getElementById('progress-status');
+            
+            let progress = 0;
+            const interval = setInterval(() => {
+                progress += Math.random() * 15;
+                if (progress > 100) progress = 100;
+                
+                progressBar.style.width = progress + '%';
+                progressPercent.textContent = Math.round(progress) + '%';
+                
+                if (progress < 25) {
+                    progressStatus.textContent = 'Analizando descripción...';
+                } else if (progress < 50) {
+                    progressStatus.textContent = 'Generando frames iniciales...';
+                } else if (progress < 75) {
+                    progressStatus.textContent = 'Procesando video...';
+                } else if (progress < 100) {
+                    progressStatus.textContent = 'Finalizando...';
+                } else {
+                    progressStatus.textContent = '¡Video generado exitosamente!';
+                    clearInterval(interval);
+                    
+                    setTimeout(() => {
+                        showGeneratedVideo(prompt, model, duration);
+                        addToLibrary(prompt, model, duration);
+                        resetGeneration();
+                    }, 1000);
+                }
+            }, 500);
+        }
+
+        function showGeneratedVideo(prompt, model, duration) {
+            const modal = document.getElementById('video-modal');
+            modal.style.display = 'flex';
+            
+            // Simulate video generation
+            showNotification('¡Video generado exitosamente!', 'success');
+        }
+
+        function addToLibrary(prompt, model, duration) {
+            const library = document.getElementById('video-library');
+            
+            // Remove empty state if it exists
+            const emptyState = library.querySelector('.col-span-full');
+            if (emptyState) {
+                emptyState.remove();
+            }
+            
+            const videoCard = document.createElement('div');
+            videoCard.className = 'bg-slate-800 rounded-xl overflow-hidden border border-green-500/20 hover:border-green-400 transition-all hover:transform hover:scale-105 cursor-pointer';
+            videoCard.innerHTML = `
+                <div class="h-48 bg-gradient-to-br from-green-500 to-blue-600 flex items-center justify-center">
+                    <i class="fas fa-play text-4xl text-white"></i>
+                </div>
+                <div class="p-4">
+                    <h4 class="font-semibold mb-2 truncate">${prompt.substring(0, 30)}...</h4>
+                    <div class="flex items-center justify-between text-sm text-gray-400">
+                        <span>${model.toUpperCase()}</span>
+                        <span>${duration}s</span>
+                    </div>
+                    <div class="flex items-center justify-between mt-3">
+                        <span class="text-xs bg-green-500/20 text-green-400 px-2 py-1 rounded">Completado</span>
+                        <div class="flex space-x-2">
+                            <button class="text-green-400 hover:text-green-300">
+                                <i class="fas fa-download"></i>
+                            </button>
+                            <button class="text-green-400 hover:text-green-300">
+                                <i class="fas fa-share"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            library.insertBefore(videoCard, library.firstChild);
+        }
+
+        function resetGeneration() {
+            document.getElementById('progress-container').classList.add('hidden');
+            document.getElementById('empty-state').classList.remove('hidden');
+            document.getElementById('prompt-input').value = '';
+        }
+
+        function showNotification(message, type = 'success') {
+            const notification = document.getElementById('notification');
+            notification.textContent = message;
+            notification.className = `notification ${type}`;
+            notification.classList.add('show');
+            
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, 3000);
+        }
+
+        // Event Listeners
+        document.addEventListener('DOMContentLoaded', function() {
+            // Theme toggle
+            document.getElementById('theme-toggle').addEventListener('click', toggleTheme);
+            if (document.getElementById('theme-settings-toggle')) {
+                document.getElementById('theme-settings-toggle').addEventListener('click', toggleTheme);
+            }
+            
+            // Navigation
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.addEventListener('click', () => {
+                    const section = item.getAttribute('data-section');
+                    switchSection(section);
+                });
+            });
+            
+            // Mobile menu
+            document.getElementById('mobile-menu-btn').addEventListener('click', () => {
+                document.getElementById('sidebar').classList.toggle('open');
+            });
+            
+            // Style selection
+            document.querySelectorAll('.style-btn').forEach(btn => {
+                btn.addEventListener('click', () => selectStyle(btn.getAttribute('data-style')));
+            });
+            
+            // Generate video
+            document.getElementById('generate-btn').addEventListener('click', generateVideo);
+            
+            // Modal
+            document.getElementById('close-modal').addEventListener('click', () => {
+                document.getElementById('video-modal').style.display = 'none';
+            });
+            
+            // Close modal on outside click
+            document.getElementById('video-modal').addEventListener('click', (e) => {
+                if (e.target === e.currentTarget) {
+                    e.currentTarget.style.display = 'none';
+                }
+            });
+            
+            // Initialize animations
+            anime({
+                targets: '.model-card',
+                translateY: [50, 0],
+                opacity: [0, 1],
+                delay: anime.stagger(100),
+                duration: 800,
+                easing: 'easeOutExpo'
+            });
+            
+            anime({
+                targets: '.template-card',
+                scale: [0.8, 1],
+                opacity: [0, 1],
+                delay: anime.stagger(150),
+                duration: 600,
+                easing: 'easeOutBack'
+            });
+        });
+    </script>
+</body>
+</html>
